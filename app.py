@@ -45,7 +45,10 @@ swaggerui_blueprint = get_swaggerui_blueprint(
 app.register_blueprint(swaggerui_blueprint, url_prefix=SWAGGER_URL)
 
 # Hardcoded secret key (CWE-798)
-app.secret_key = "secret123"
+app.secret_key = os.getenv("APP_SECRET_KEY", "secret123")
+
+APP_PORT = int(os.getenv("PORT", os.getenv("APP_PORT", "5000")))
+APP_DEBUG = os.getenv("FLASK_DEBUG", "true").lower() in ("1", "true", "yes")
 
 # Rate limiting configuration
 RATE_LIMIT_WINDOW = 3 * 60 * 60  # 3 hours in seconds
@@ -194,6 +197,32 @@ def ai_rate_limit(f):
 UPLOAD_FOLDER = 'static/uploads'
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
+
+@app.route('/health', methods=['GET'])
+def health_check():
+    """Lightweight container/load-balancer health check."""
+    return jsonify({
+        'status': 'ok',
+        'service': 'vuln-bank'
+    }), 200
+
+@app.route('/ready', methods=['GET'])
+def readiness_check():
+    """Readiness check that verifies database connectivity."""
+    try:
+        execute_query('SELECT 1', fetch=True)
+        return jsonify({
+            'status': 'ready',
+            'service': 'vuln-bank',
+            'database': 'ok'
+        }), 200
+    except Exception as e:
+        return jsonify({
+            'status': 'not_ready',
+            'service': 'vuln-bank',
+            'database': 'error',
+            'message': str(e)
+        }), 503
 
 def generate_account_number():
     return ''.join(random.choices(string.digits, k=10))
@@ -2472,8 +2501,15 @@ def ai_rate_limit_status():
             'message': str(e)
         }), 500
 
-if __name__ == '__main__':
+def initialize_application():
+    """Initialize app components required for both local and WSGI/container startup."""
     init_db()
     init_auth_routes(app)
-    # Vulnerability: Debug mode enabled in production
-    app.run(host='0.0.0.0', port=5000, debug=True)
+
+
+initialize_application()
+
+
+if __name__ == '__main__':
+    # Vulnerability: Debug mode enabled by default for training unless FLASK_DEBUG=false is set.
+    app.run(host='0.0.0.0', port=APP_PORT, debug=APP_DEBUG)
