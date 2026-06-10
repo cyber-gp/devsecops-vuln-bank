@@ -15,10 +15,24 @@ DB_CONFIG = {
     'port': os.getenv('DB_PORT', '5432')
 }
 
+# Optional PostgreSQL/RDS connection settings for cloud deployments.
+if os.getenv('DB_SSLMODE'):
+    DB_CONFIG['sslmode'] = os.getenv('DB_SSLMODE')
+
+DB_POOL_MIN_CONNECTIONS = int(os.getenv('DB_POOL_MIN_CONNECTIONS', '1'))
+DB_POOL_MAX_CONNECTIONS = int(os.getenv('DB_POOL_MAX_CONNECTIONS', '10'))
+DB_CONNECT_MAX_RETRIES = int(os.getenv('DB_CONNECT_MAX_RETRIES', '15'))
+DB_CONNECT_RETRY_DELAY = int(os.getenv('DB_CONNECT_RETRY_DELAY', '2'))
+
 # Create a connection pool
 connection_pool = None
 
-def init_connection_pool(min_connections=1, max_connections=10, max_retries=5, retry_delay=2):
+def init_connection_pool(
+    min_connections=DB_POOL_MIN_CONNECTIONS,
+    max_connections=DB_POOL_MAX_CONNECTIONS,
+    max_retries=DB_CONNECT_MAX_RETRIES,
+    retry_delay=DB_CONNECT_RETRY_DELAY
+):
     """
     Initialize the database connection pool with retry mechanism
     Vulnerability: No connection encryption enforced

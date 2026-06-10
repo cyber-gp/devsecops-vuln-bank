@@ -232,6 +232,9 @@ DB_HOST=db  # Change to 'localhost' for local installation
 DB_PORT=5432
 ```
 
+### AWS/Infra Repository Deployment
+When this app is deployed by a separate AWS infrastructure repository such as `aws-vuln-bank-devsecops`, use this repo as the application build context and pass database/runtime settings from the infra stack. See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the container contract, required environment variables, health-check paths, and integration checklist.
+
 ### Database Setup
 The application uses PostgreSQL. The database will be automatically initialized when you first run the application, creating:
 - Users table
